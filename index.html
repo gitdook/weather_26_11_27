@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Weather App</title>
+
+    <!-- Noto Sans KR -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap">
+
+    <!-- Pretendard -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+    <div class="app_wrap">
+
+        <!-- Main Weather -->
+        <section class="main_weather">
+
+            <!-- Status Bar -->
+            <div class="status_bar">
+                <span id="status_time">9:41</span>
+
+                <div class="status_icons">
+                    <i data-lucide="signal"></i>
+                    <i data-lucide="wifi"></i>
+                    <i data-lucide="battery-full"></i>
+                </div>
+            </div>
+            
+
+<!-- 지역 검색 -->
+<div class="search_wrap">
+
+    <form class="search_box" id="search_form">
+
+        <button type="submit" class="search_button"
+                aria-label="지역 검색">
+            <i data-lucide="search"></i>
+        </button>
+
+        <input
+            type="search"
+            id="search_input"
+            placeholder="지역명을 검색하세요"
+            autocomplete="off"
+            aria-label="지역명"
+        >
+
+    </form>
+
+    <!-- 현재 위치 버튼 -->
+    <button
+        type="button"
+        class="location_button"
+        id="location_button"
+        aria-label="현재 위치 날씨"
+    >
+        <i data-lucide="locate-fixed"></i>
+    </button>
+
+    <!-- 검색 결과 -->
+    <div class="search_results" id="search_results" hidden>
+    </div>
+
+</div>
+
+
+            <!-- 위치 및 날짜 -->
+            <div class="location_wrap">
+                <div class="location">
+                    <i data-lucide="map-pin"></i>
+                    <h1 id="location_name">인천</h1>
+                </div>
+
+                <p id="current_date">11월 27일 금요일</p>
+            </div>
+
+            <!-- 현재 날씨 -->
+            <div class="current_weather">
+
+                <div class="weather_icon">
+                    <i data-lucide="sun"></i>
+                </div>
+
+                <div class="temperature">
+                    <span id="current_temp">12</span>°
+                </div>
+
+                <p id="weather_description">맑음</p>
+
+                <div class="temperature_range">
+                    <span>최고 <strong id="max_temp">15</strong>°</span>
+                    <span>최저 <strong id="min_temp">4</strong>°</span>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Weather Contents -->
+        <main class="weather_contents">
+
+            <!-- 시간대별 날씨 -->
+            <section class="hourly_weather card">
+
+                <h2 class="section_title">
+                    <i data-lucide="clock"></i>
+                    시간대별 날씨
+                </h2>
+
+                <div class="hourly_list" id="hourly_list">
+
+                    <div class="hourly_item">
+                        <span>지금</span>
+                        <i data-lucide="sun"></i>
+                        <strong>12°</strong>
+                    </div>
+
+                    <div class="hourly_item">
+                        <span>10시</span>
+                        <i data-lucide="sun"></i>
+                        <strong>13°</strong>
+                    </div>
+
+                    <div class="hourly_item">
+                        <span>11시</span>
+                        <i data-lucide="sun"></i>
+                        <strong>14°</strong>
+                    </div>
+
+                    <div class="hourly_item">
+                        <span>12시</span>
+                        <i data-lucide="cloud-sun"></i>
+                        <strong>15°</strong>
+                    </div>
+
+                    <div class="hourly_item">
+                        <span>13시</span>
+                        <i data-lucide="cloud-sun"></i>
+                        <strong>15°</strong>
+                    </div>
+
+                    <div class="hourly_item">
+                        <span>14시</span>
+                        <i data-lucide="cloud"></i>
+                        <strong>14°</strong>
+                    </div>
+
+                    <div class="hourly_item">
+                        <span>15시</span>
+                        <i data-lucide="cloud"></i>
+                        <strong>13°</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- 상세 날씨 정보 -->
+            <section class="weather_details">
+
+                <!-- 습도 -->
+                <div class="detail_card card">
+                    <h2 class="section_title">
+                        <i data-lucide="droplets"></i>
+                        습도
+                    </h2>
+
+                    <div class="detail_value">
+                        <span id="humidity">65</span>
+                        <span class="unit">%</span>
+                    </div>
+                </div>
+
+                <!-- 강수량 -->
+                <div class="detail_card card">
+                    <h2 class="section_title">
+                        <i data-lucide="cloud-rain"></i>
+                        강수량
+                    </h2>
+
+                    <div class="detail_value">
+                        <span id="precipitation">0</span>
+                        <span class="unit">mm</span>
+                    </div>
+                </div>
+
+                <!-- UV 지수 -->
+                <div class="detail_card card">
+                    <h2 class="section_title">
+                        <i data-lucide="sun"></i>
+                        UV 지수
+                    </h2>
+
+                    <div class="detail_value">
+                        <span id="uv_index">2.3</span>
+                    </div>
+                </div>
+
+                <!-- 일출 -->
+                <div class="detail_card card">
+                    <h2 class="section_title">
+                        <i data-lucide="sunrise"></i>
+                        일출
+                    </h2>
+
+                    <div class="detail_value">
+                        <span id="sunrise">07:24</span>
+                    </div>
+                </div>
+
+                <!-- 일몰 -->
+                <div class="detail_card card">
+                    <h2 class="section_title">
+                        <i data-lucide="sunset"></i>
+                        일몰
+                    </h2>
+
+                    <div class="detail_value">
+                        <span id="sunset">17:18</span>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- 아이콘 초기화 -->
+    <script>
+        lucide.createIcons();
+    </script>
+
+    <!-- 날씨 API -->
+    <script src="js/main.js"></script>
+
+</body>
+</html>
