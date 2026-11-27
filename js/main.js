@@ -444,8 +444,8 @@ function renderSearchResults(results) {
         const address = document.createElement('span');
 
         address.textContent = [
-            result.admin1,
-            result.country
+            result.secondaryName,
+            result.secondaryCountry
         ].filter(Boolean).join(' · ');
 
         textWrap.append(name, address);
@@ -495,18 +495,31 @@ const koreanCities = {
     '김포': 'Gimpo', '부천': 'Bucheon', '안산': 'Ansan'
 };
 
+// 해외 주요 도시 검색 보조어 (검색어 변환에만 사용)
+const worldCities = {
+    '도쿄': 'Tokyo', '오사카': 'Osaka', '런던': 'London',
+    '파리': 'Paris', '뉴욕': 'New York', '로마': 'Rome',
+    '베이징': 'Beijing', '상하이': 'Shanghai', '방콕': 'Bangkok',
+    '싱가포르': 'Singapore', '시드니': 'Sydney', '홍콩': 'Hong Kong'
+};
+
 async function searchLocation(keyword) {
     const requestId = ++searchRequestId;
     keyword = keyword.trim().normalize('NFC');
     if (!keyword) { searchResults.hidden = true; return; }
-    showSearchMessage('지역을 검색하고 있습니다.');
-    const aliases = Object.entries(koreanCities).filter(([name]) => name.startsWith(keyword));
-    if (keyword.length === 1 && !aliases.length) {
+    const korean = /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(keyword);
+    const primary = korean ? 'ko' : 'en';
+    const secondary = korean ? 'en' : 'ko';
+    const aliases = Object.entries({...koreanCities, ...worldCities})
+        .filter(([name]) => name.startsWith(keyword)).slice(0, 5);
+    if (keyword.length < 2 && !aliases.length) {
         showSearchMessage('지역명을 2글자 이상 입력해 주세요.');
         return;
     }
-    async function query(name, domestic = false) {
-        const params = new URLSearchParams({name, count: 10, language: 'ko', format: 'json'});
+    showSearchMessage('지역을 검색하고 있습니다.');
+
+    async function query(name, language, domestic = false) {
+        const params = new URLSearchParams({name, count: 10, language, format: 'json'});
         if (domestic) params.set('countryCode', 'KR');
         const response = await fetch(`${GEOCODING_API}?${params}`);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -514,19 +527,32 @@ async function searchLocation(keyword) {
         if (data.error) throw new Error(data.reason || 'API 오류');
         return data.results || [];
     }
+
     try {
-        let results = [];
-        if (aliases.length) {
-            const responses = await Promise.all(aliases.slice(0, 5).map(async ([name, english]) => {
-                const rows = await query(english, true);
-                return rows.map(row => ({...row, name: row.name === english ? name : row.name}));
-            }));
-            results = responses.flat();
-        }
-        if (!results.length && keyword.length >= 2) results = await query(keyword);
+        const terms = aliases.map(([name, english]) => ({name: english, domestic: Object.hasOwn(koreanCities, name)}));
+        if (keyword.length >= 2) terms.push({name: keyword, domestic: false});
+        const pairs = await Promise.allSettled(terms.map(async term => {
+            const [main, sub] = await Promise.all([
+                query(term.name, primary, term.domestic),
+                query(term.name, secondary, term.domestic)
+            ]);
+            const mainMap = new Map(main.map(row => [row.id, row]));
+            const subMap = new Map(sub.map(row => [row.id, row]));
+            return [...new Set([...mainMap.keys(), ...subMap.keys()])].map(id => {
+                const m = mainMap.get(id);
+                const t = subMap.get(id);
+                const row = m || t;
+                return {...row, name: m?.name || row.name,
+                    secondaryName: t?.name || row.name,
+                    secondaryCountry: t?.country || row.country};
+            });
+        }));
         if (requestId !== searchRequestId) return;
-        console.log('지역 검색 응답:', keyword, results);
-        renderSearchResults([...new Map(results.map(row => [row.id, row])).values()].slice(0, 10));
+        const successful = pairs.filter(pair => pair.status === 'fulfilled');
+        if (!successful.length) throw pairs[0].reason;
+        const results = [...new Map(successful.flatMap(pair => pair.value).map(row => [row.id, row])).values()].slice(0, 10);
+        console.log('다국어 지역 검색:', keyword, results);
+        renderSearchResults(results);
     } catch (error) {
         if (requestId !== searchRequestId) return;
         console.error('지역 검색 실패:', error);
