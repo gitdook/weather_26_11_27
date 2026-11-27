@@ -861,3 +861,9 @@ svg {
     }
 
 }
+
+/* 검색 결과 레이어 */
+.main_weather { position: relative; overflow: visible; }
+.search_wrap { z-index: 100; }
+.search_results:not([hidden]) { display: block; }
+.search_results[hidden] { display: none !important; }

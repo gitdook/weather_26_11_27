@@ -70,7 +70,7 @@
     </button>
 
     <!-- 검색 결과 -->
-    <div class="search_results" id="search_results" hidden>
+    <div class="search_results" id="search_results" aria-live="polite" hidden>
     </div>
 
 </div>
@@ -246,7 +246,7 @@
 
     <!-- 아이콘 초기화 -->
     <script>
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
     </script>
 
     <!-- 날씨 API -->

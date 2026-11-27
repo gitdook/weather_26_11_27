@@ -337,6 +337,10 @@ function getCurrentLocation() {
 
     const requestId = ++weatherRequestId;
 
+    if (!navigator.geolocation) {
+        console.warn('현재 환경에서 GPS를 사용할 수 없습니다.');
+        return;
+    }
     navigator.geolocation.getCurrentPosition(
 
         async (position) => {
@@ -450,7 +454,7 @@ function renderSearchResults(results) {
         // 지역 선택
         button.addEventListener('click', () => {
 
-            searchRequestId++;
+            cancelSearch();
 
             searchInput.value = '';
             searchResults.hidden = true;
@@ -479,111 +483,109 @@ function renderSearchResults(results) {
 // 지역 검색 API
 // =========================
 
+// 주요 국내 도시의 한글 검색 보조어 (API 조회용)
+const koreanCities = {
+    '서울': 'Seoul', '인천': 'Incheon', '부산': 'Busan',
+    '대구': 'Daegu', '대전': 'Daejeon', '광주': 'Gwangju',
+    '울산': 'Ulsan', '세종': 'Sejong', '제주': 'Jeju',
+    '수원': 'Suwon', '성남': 'Seongnam', '고양': 'Goyang',
+    '용인': 'Yongin', '창원': 'Changwon', '청주': 'Cheongju',
+    '전주': 'Jeonju', '천안': 'Cheonan', '포항': 'Pohang',
+    '춘천': 'Chuncheon', '강릉': 'Gangneung', '여수': 'Yeosu',
+    '김포': 'Gimpo', '부천': 'Bucheon', '안산': 'Ansan'
+};
+
 async function searchLocation(keyword) {
-
     const requestId = ++searchRequestId;
-
-    if (keyword.length < 2) {
-
+    keyword = keyword.trim().normalize('NFC');
+    if (!keyword) { searchResults.hidden = true; return; }
+    showSearchMessage('지역을 검색하고 있습니다.');
+    const aliases = Object.entries(koreanCities).filter(([name]) => name.startsWith(keyword));
+    if (keyword.length === 1 && !aliases.length) {
         showSearchMessage('지역명을 2글자 이상 입력해 주세요.');
         return;
-
     }
-
-    showSearchMessage('지역을 검색하고 있습니다.');
-
-    const params = new URLSearchParams({
-        name: keyword,
-        count: 10,
-        language: 'ko',
-        format: 'json'
-    });
-
-    try {
-
-        const response = await fetch(
-            `${GEOCODING_API}?${params}`
-        );
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
+    async function query(name, domestic = false) {
+        const params = new URLSearchParams({name, count: 10, language: 'ko', format: 'json'});
+        if (domestic) params.set('countryCode', 'KR');
+        const response = await fetch(`${GEOCODING_API}?${params}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-
+        if (data.error) throw new Error(data.reason || 'API 오류');
+        return data.results || [];
+    }
+    try {
+        let results = [];
+        if (aliases.length) {
+            const responses = await Promise.all(aliases.slice(0, 5).map(async ([name, english]) => {
+                const rows = await query(english, true);
+                return rows.map(row => ({...row, name: row.name === english ? name : row.name}));
+            }));
+            results = responses.flat();
+        }
+        if (!results.length && keyword.length >= 2) results = await query(keyword);
         if (requestId !== searchRequestId) return;
-
-        renderSearchResults(data.results || []);
-
+        console.log('지역 검색 응답:', keyword, results);
+        renderSearchResults([...new Map(results.map(row => [row.id, row])).values()].slice(0, 10));
     } catch (error) {
-
         if (requestId !== searchRequestId) return;
-
-        console.error('지역 검색 실패:', error.message);
-
-        showSearchMessage('지역 검색에 실패했습니다.');
-
+        console.error('지역 검색 실패:', error);
+        showSearchMessage(`지역 검색 실패: ${error.message}`);
     }
 }
 
 
 // =========================
-// 검색 이벤트
+// 검색 자동완성 및 이벤트
 // =========================
+let searchTimer;
+const SEARCH_DELAY = 300;
+
+function cancelSearch() {
+    clearTimeout(searchTimer);
+    searchRequestId++;
+}
+
+function scheduleSearch() {
+    cancelSearch();
+    const keyword = searchInput.value.trim();
+    searchResults.hidden = true;
+    if (!keyword) return;
+    searchTimer = setTimeout(() => {
+        console.log('자동완성 검색어:', keyword);
+        searchLocation(keyword);
+    }, SEARCH_DELAY);
+}
+
+// 한글 조합 중에도 입력이 멈추면 검색 가능
+searchInput.addEventListener('input', scheduleSearch);
+searchInput.addEventListener('compositionend', scheduleSearch);
 
 searchForm.addEventListener('submit', (event) => {
-
     event.preventDefault();
-
-    const keyword = searchInput.value.trim();
-
-    searchLocation(keyword);
-
+    cancelSearch();
+    searchLocation(searchInput.value.trim());
 });
 
-
-// 현재 위치 버튼
 locationButton.addEventListener('click', () => {
-
-    searchRequestId++;
-
+    cancelSearch();
     searchInput.value = '';
     searchResults.hidden = true;
-
     getCurrentLocation();
-
 });
 
-
-// 검색 영역 외부 클릭 시 닫기
 document.addEventListener('click', (event) => {
-
     if (!event.target.closest('.search_wrap')) {
-
-        searchRequestId++;
+        cancelSearch();
         searchResults.hidden = true;
-
     }
-
 });
 
-
-// ESC 입력 시 검색 결과 닫기
 searchInput.addEventListener('keydown', (event) => {
-
     if (event.key === 'Escape') {
-
-        searchRequestId++;
+        cancelSearch();
         searchResults.hidden = true;
-
     }
-
 });
-
-
-// =========================
-// 최초 실행
-// =========================
 
 getCurrentLocation();
-
