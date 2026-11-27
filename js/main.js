@@ -194,10 +194,57 @@ let searchRequestId = 0;
 
 
 // =========================
+// GPS 좌표 기반 지역명 조회
+// =========================
+
+async function getLocationName(lat, lng) {
+
+    const params = new URLSearchParams({
+        latitude: lat,
+        longitude: lng,
+        localityLanguage: 'ko'
+    });
+
+    const url =
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`;
+
+    try {
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        console.log('지역 정보:', data);
+
+        return data.city
+            || data.locality
+            || data.principalSubdivision
+            || '지역명 확인 불가';
+
+    } catch (error) {
+
+        console.error('지역명 조회 실패:', error.message);
+
+        return '지역명 확인 불가';
+
+    }
+}
+
+
+// =========================
 // 날씨 데이터 요청
 // =========================
 
-async function fetchWeather(lat, lng, locationName) {
+async function fetchWeather(
+    lat,
+    lng,
+    locationName,
+    isCurrentLocation = false
+) {
 
     const requestId = ++weatherRequestId;
 
@@ -243,9 +290,15 @@ async function fetchWeather(lat, lng, locationName) {
         // 기존 날씨 UI 업데이트
         updateWeatherUI(data);
 
-        // 지역명 변경
-        document.querySelector('#location_name').textContent =
-            locationName;
+        
+// 지역명 변경
+document.querySelector('#location_name').textContent =
+    locationName;
+
+// 위치 상태 변경
+document.querySelector('#location_type').textContent =
+    isCurrentLocation ? '현재 위치' : '검색 지역';
+
 
         // 해당 지역의 날짜 표시
         const date = new Date();
@@ -275,25 +328,37 @@ async function fetchWeather(lat, lng, locationName) {
 }
 
 
+
 // =========================
 // 현재 위치 날씨
 // =========================
 
 function getCurrentLocation() {
 
-    // 진행 중인 이전 날씨 요청 무효화
     const requestId = ++weatherRequestId;
 
     navigator.geolocation.getCurrentPosition(
 
-        (position) => {
+        async (position) => {
 
             if (requestId !== weatherRequestId) return;
 
             const lat = position.coords.latitude;
             const lng = position.coords.longitude;
 
-            fetchWeather(lat, lng, '현재 위치');
+            // GPS 좌표로 실제 지역명 조회
+            const locationName = await getLocationName(lat, lng);
+
+            // 다른 지역을 선택한 경우 이전 요청 무시
+            if (requestId !== weatherRequestId) return;
+
+            // 현재 위치 날씨 요청
+            fetchWeather(
+                lat,
+                lng,
+                locationName,
+                true
+            );
 
         },
 
@@ -301,7 +366,10 @@ function getCurrentLocation() {
 
             if (requestId !== weatherRequestId) return;
 
-            console.error('위치 확인 실패:', error.message);
+            console.error(
+                '위치 확인 실패:',
+                error.message
+            );
 
             alert(
                 '현재 위치를 확인할 수 없습니다. 지역을 검색해 주세요.'
@@ -317,6 +385,7 @@ function getCurrentLocation() {
 
     );
 }
+
 
 
 // =========================
